@@ -1,0 +1,70 @@
+// Prisma Schema for QC Employee Attendance (Single Wall-Mounted QR)
+// To switch to PostgreSQL, change `provider = "sqlite"` to `provider = "postgresql"`
+// and update DATABASE_URL in .env.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  username     String     @unique
+  passwordHash String
+  role         String     @default("ADMIN")
+  createdAt    DateTime   @default(now())
+  auditLogs    AuditLog[]
+}
+
+model StationConfig {
+  id              String   @id @default("default")
+  workplaceName   String   @default("Main QC Inspection Floor")
+  activeToken     String
+  geofenceEnabled Boolean  @default(false)
+  latitude        Float?
+  longitude       Float?
+  radiusMeters    Int      @default(100)
+  updatedAt       DateTime @updatedAt
+}
+
+model Employee {
+  id        String   @id @default(cuid())
+  regNumber String   @unique
+  name      String
+  updatedAt DateTime @updatedAt
+}
+
+model QcLog {
+  id             String    @id @default(cuid())
+  regNumber      String
+  employeeName   String
+  date           String
+  inTime         DateTime
+  outTime        DateTime?
+  remarks        String?
+  distanceMeters Float?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([regNumber, date])
+  @@index([date])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  targetId  String?
+  details   String
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([action])
+  @@index([createdAt])
+}
